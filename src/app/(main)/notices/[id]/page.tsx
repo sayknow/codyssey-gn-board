@@ -30,7 +30,7 @@ export default async function NoticeDetailPage({ params }: { params: Promise<{ i
   const [commentsRes, myReadRes, statusRes, eventsRes] = await Promise.all([
     supabase
       .from("notice_comments")
-      .select("id, notice_id, parent_id, author_id, body, created_at, author:profiles(display_name, role)")
+      .select("id, notice_id, parent_id, author_id, body, created_at, author:profiles(display_name, role, discord_username)")
       .eq("notice_id", id)
       .order("created_at", { ascending: true }),
     notice.requires_ack && !isStaff
@@ -108,7 +108,9 @@ export default async function NoticeDetailPage({ params }: { params: Promise<{ i
         )}
       </article>
 
-      {notice.requires_ack && !isStaff && <AckSection noticeId={notice.id} readAt={myReadAt} />}
+      {notice.requires_ack && !isStaff && (
+        <AckSection noticeId={notice.id} readAtLabel={myReadAt ? formatDateTime(myReadAt) : null} />
+      )}
       {notice.requires_ack && isStaff && notice.visibility === "public" && <ReadStatusPanel rows={statusRows} />}
 
       <CommentThread noticeId={notice.id} comments={comments} profile={profile} />

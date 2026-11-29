@@ -1,4 +1,4 @@
-# 코디세이 경남 공지 보드 — 1일차 설정 안내
+# 코디세이 경남 공지 보드 — 설정 안내 (3일차 기준)
 
 Next.js 16 + Supabase + Discord OAuth 기준입니다. 위에서부터 순서대로 진행하세요.
 
@@ -20,6 +20,7 @@ npm i @supabase/supabase-js @supabase/ssr
 
 1. supabase.com에서 새 프로젝트 생성 (Region: Northeast Asia (Seoul) 권장)
 2. SQL Editor에서 `schema.sql` 전체 실행
+   - 2일차 스키마를 이미 실행한 프로젝트라면 `migrations/day3.sql`만 실행하세요(여러 번 실행해도 안전해요).
 3. 상단 **Connect** 버튼(또는 Project Settings → API)에서 URL과 Publishable key(또는 anon key) 복사
 4. 프로젝트 루트에 `.env.local` 생성
 
@@ -56,24 +57,28 @@ npm run dev
 
 1. http://localhost:3000 접속 → 디스코드로 로그인 → **승인 대기** 화면이 나오면 정상
 2. 승인 대기 화면에서 실명으로 이름 저장
-3. Supabase SQL Editor에서 본인을 운영진으로 지정
+3. **첫 운영진만** Supabase SQL Editor에서 지정합니다. (그 뒤로는 앱의 `/admin/users` 화면에서 승인·역할 변경)
 
 ```sql
--- 가입자 확인 (최근 순)
-select p.id, p.display_name, p.role, u.email, u.created_at
+-- 가입자 확인 (최근 순) — 디스코드 정보도 함께 저장되어 있습니다
+select p.id, p.display_name, p.discord_username, p.discord_id, p.role, u.email, p.created_at
 from public.profiles p
 join auth.users u on u.id = p.id
-order by u.created_at desc;
+order by p.created_at desc;
 
 -- 운영진 지정 (staff_type: TP / PM / FT)
 update public.profiles set role = 'staff', staff_type = 'FT' where id = '<내 id>';
 
--- 교육생 승인 (여러 명)
+-- 교육생 승인 (여러 명, 대시보드에서 급할 때만)
 update public.profiles set role = 'student' where id in ('<id1>', '<id2>');
 ```
 
-Table Editor에서 `profiles`의 `role` 칸을 직접 바꿔도 됩니다.
-4. 승인 대기 화면 새로고침 → 공지 보드로 이동
+4. 승인 대기 화면 새로고침 → 공지 보드로 이동 → 상단 **회원 관리**에서 나머지 회원을 승인
+
+> **운영 메모**
+> - 승인 후에는 본인이 이름을 바꿀 수 없습니다. 오타·동명이인은 `/admin/users`의 ‘이름 보정’으로 운영진이 고칩니다.
+> - 디스코드 핸들·ID로 신청 명단과 대조한 뒤 승인하세요. 같은 사람의 부계정이 섞이는 사고를 줄여 줍니다.
+> - 운영진은 본인 권한을 스스로 내릴 수 없게 막아 두었습니다(마지막 관리자가 사라지는 일 방지).
 
 ## 6. Vercel 배포
 
@@ -83,7 +88,7 @@ Table Editor에서 `profiles`의 `role` 칸을 직접 바꿔도 됩니다.
 4. 배포 주소가 나오면 Supabase **URL Configuration**의 Site URL을 그 주소로 바꾸고 Redirect URLs에 추가
 5. 배포 주소에서 로그인 다시 확인
 
-## 7. 1일차 동작 확인 체크리스트
+## 7. 동작 확인 체크리스트
 
 - [ ] 로그아웃 상태로 `/notices` 접속 시 `/login`으로 이동
 - [ ] 새 디스코드 계정 로그인 시 `/pending`, 이름 저장 가능
@@ -91,3 +96,7 @@ Table Editor에서 `profiles`의 `role` 칸을 직접 바꿔도 됩니다.
 - [ ] 카테고리 탭, 키워드 검색 (카테고리 선택 상태에서도 검색 유지)
 - [ ] 두 번째 계정을 `student`로 승인 → ‘운영진 내부’ 탭과 ‘운영진만’ 공지가 안 보이고, 작성 버튼이 없음
 - [ ] 교육생 계정으로 운영진 전용 공지 주소(`/notices/<id>`)를 직접 열면 404
+- [ ] 운영진 계정에서 상단 **회원 관리** → 대기 회원 승인·보류 전환
+- [ ] 교육생 계정에는 ‘회원 관리’가 보이지 않고 `/admin/users`로 들어가면 공지로 돌아감
+- [ ] 공지가 21건 이상일 때 목록 하단 페이지 이동, ‘전체 N건’ 표시
+- [ ] 브라우저 개발자 도구 → Network → 문서 응답 헤더에 `content-security-policy`, `x-frame-options` 확인

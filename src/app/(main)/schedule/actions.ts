@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
 import { fromKstParts } from "@/lib/date";
+import { dbErrorMessage } from "@/lib/db-errors";
 import { createClient } from "@/lib/supabase/server";
 import type { EventKind, FormState, Visibility } from "@/types/app";
 
@@ -44,12 +45,19 @@ function parseEvent(formData: FormData): { data: EventInput } | { error: string 
   if (endDate && !DATE_RE.test(endDate)) return { error: "종료 날짜 형식이 올바르지 않아요." };
   if (endTime && !TIME_RE.test(endTime)) return { error: "종료 시각 형식이 올바르지 않아요." };
 
-  // 입력값은 모두 KST로 해석
+  // 입력값은 모두 KST로 해석. 달력에 없는 날짜(예: 2월 30일)는 여기서 거부
   const startsAt = fromKstParts(startDate, allDay ? "00:00" : startTime);
+  if (!startsAt) return { error: "달력에 없는 날짜예요. 날짜와 시각을 다시 확인해 주세요." };
+
   let endsAt: string | null = null;
   if (kind === "event") {
-    if (allDay && endDate && endDate !== startDate) endsAt = fromKstParts(endDate, "23:59");
-    else if (!allDay && endTime) endsAt = fromKstParts(endDate || startDate, endTime);
+    if (allDay && endDate && endDate !== startDate) {
+      endsAt = fromKstParts(endDate, "23:59");
+      if (!endsAt) return { error: "종료 날짜를 확인해 주세요." };
+    } else if (!allDay && endTime) {
+      endsAt = fromKstParts(endDate || startDate, endTime);
+      if (!endsAt) return { error: "종료 시각을 확인해 주세요." };
+    }
   }
   if (endsAt && endsAt < startsAt) return { error: "종료가 시작보다 빠를 수 없어요." };
 
@@ -100,10 +108,14 @@ export async function updateEvent(id: number, _prev: FormState, formData: FormDa
   redirect("/schedule");
 }
 
-export async function deleteEvent(id: number) {
+export async function deleteEvent(id: number, _prev: FormState, _formData: FormData): Promise<FormState> {
   await requireStaff();
   const supabase = await createClient();
-  await supabase.from("events").delete().eq("id", id);
+  // RLS에 막히면 에러 없이 0행이므로 select로 실제 삭제 여부를 확인
+  const { data, error } = await supabase.from("events").delete().eq("id", id).select("id");
+  if (error || !data?.length) {
+    return { error: dbErrorMessage(error, "일정을 삭제하지 못했어요. 잠시 후 다시 시도해 주세요.") };
+  }
   revalidateSchedule();
   redirect("/schedule");
 }

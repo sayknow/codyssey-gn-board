@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireMember } from "@/lib/auth";
+import { dbErrorMessage } from "@/lib/db-errors";
 import { createClient } from "@/lib/supabase/server";
 import type { FormState } from "@/types/app";
 
@@ -11,19 +12,34 @@ function revalidateNotice(noticeId: number) {
 }
 
 /** '확인했어요' 등록(next=true) / 취소(next=false). RLS가 본인 기록만 허용 */
-export async function toggleAck(noticeId: number, next: boolean) {
+export async function toggleAck(
+  noticeId: number,
+  next: boolean,
+  _prev: FormState,
+  _formData: FormData,
+): Promise<FormState> {
   const profile = await requireMember();
   const supabase = await createClient();
 
   if (next) {
     const { error } = await supabase.from("notice_reads").insert({ notice_id: noticeId });
     // 23505 = 이미 확인함(중복 클릭) → 무시
-    if (error && error.code !== "23505") throw new Error("확인 기록을 저장하지 못했어요.");
+    if (error && error.code !== "23505") {
+      return { error: dbErrorMessage(error, "확인 기록을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.") };
+    }
   } else {
-    await supabase.from("notice_reads").delete().eq("notice_id", noticeId).eq("user_id", profile.id);
+    const { error } = await supabase
+      .from("notice_reads")
+      .delete()
+      .eq("notice_id", noticeId)
+      .eq("user_id", profile.id);
+    if (error) {
+      return { error: dbErrorMessage(error, "확인을 취소하지 못했어요. 잠시 후 다시 시도해 주세요.") };
+    }
   }
 
   revalidateNotice(noticeId);
+  return { ok: Date.now() };
 }
 
 export async function addComment(
@@ -39,7 +55,7 @@ export async function addComment(
 
   const supabase = await createClient();
 
-  // 답글은 같은 공지의 최상위 댓글에만 (1단계)
+  // 답글은 같은 공지의 최상위 댓글에만 (1단계). DB 트리거도 같은 규칙을 강제
   if (parentId !== null) {
     const { data: parent } = await supabase
       .from("notice_comments")
@@ -53,16 +69,33 @@ export async function addComment(
   const { error } = await supabase
     .from("notice_comments")
     .insert({ notice_id: noticeId, parent_id: parentId, body });
-  if (error) return { error: "댓글을 남기지 못했어요. 잠시 후 다시 시도해 주세요." };
+  if (error) {
+    return { error: dbErrorMessage(error, "댓글을 남기지 못했어요. 잠시 후 다시 시도해 주세요.") };
+  }
 
   revalidateNotice(noticeId);
   return { ok: Date.now() };
 }
 
 /** 본인 댓글 또는 운영진만 삭제 가능 (RLS) */
-export async function deleteComment(commentId: number, noticeId: number) {
+export async function deleteComment(
+  commentId: number,
+  noticeId: number,
+  _prev: FormState,
+  _formData: FormData,
+): Promise<FormState> {
   await requireMember();
   const supabase = await createClient();
-  await supabase.from("notice_comments").delete().eq("id", commentId);
+  // RLS에 막히면 에러 없이 0행이므로 select로 실제 삭제 여부를 확인
+  const { data, error } = await supabase
+    .from("notice_comments")
+    .delete()
+    .eq("id", commentId)
+    .eq("notice_id", noticeId)
+    .select("id");
+  if (error || !data?.length) {
+    return { error: dbErrorMessage(error, "댓글을 삭제하지 못했어요. 이미 지워졌는지 확인해 주세요.") };
+  }
   revalidateNotice(noticeId);
+  return { ok: Date.now() };
 }

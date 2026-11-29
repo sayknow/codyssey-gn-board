@@ -2,6 +2,7 @@ import Link from "next/link";
 import { togglePin } from "@/app/(main)/notices/actions";
 import { CATEGORY_META } from "@/lib/constants";
 import { formatDateTime } from "@/lib/date";
+import { ActionButton } from "@/components/ui/ActionButton";
 import type { AckSummary, Notice } from "@/types/app";
 import { CategoryChip } from "./CategoryChip";
 import { PinIcon } from "./PinIcon";
@@ -60,16 +61,17 @@ export function NoticeCard({ notice, isStaff, commentCount, ack }: Props) {
         </p>
       </Link>
       {isStaff && (
-        <form action={togglePin.bind(null, notice.id, !notice.is_pinned)} className="p-2.5">
-          <button
-            type="submit"
+        <div className="p-2.5">
+          <ActionButton
+            action={togglePin.bind(null, notice.id, !notice.is_pinned)}
+            label={notice.is_pinned ? "고정 해제" : "상단 고정"}
+            pendingText="변경 중…"
             className={`rounded-md px-2 py-1 text-xs font-medium ${
               notice.is_pinned ? "text-pin hover:bg-pin/15" : "text-muted hover:bg-canvas hover:text-ink"
             }`}
-          >
-            {notice.is_pinned ? "고정 해제" : "상단 고정"}
-          </button>
-        </form>
+            errorClassName="max-w-40"
+          />
+        </div>
       )}
     </li>
   );

@@ -1,6 +1,6 @@
 import { addComment, deleteComment } from "@/app/(main)/notices/[id]/actions";
 import { formatDateTime } from "@/lib/date";
-import { ConfirmDeleteForm } from "@/components/ui/ConfirmDeleteForm";
+import { ActionButton } from "@/components/ui/ActionButton";
 import type { Comment, Profile } from "@/types/app";
 import { CommentForm } from "./CommentForm";
 
@@ -15,11 +15,18 @@ function CommentBody({
 }) {
   const fromStaff = comment.author?.role === "staff";
   const canDelete = comment.author_id === profile.id || profile.role === "staff";
+  const handle = comment.author?.discord_username;
 
   return (
     <div>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
         <span className="font-semibold">{comment.author?.display_name ?? "알 수 없음"}</span>
+        {/* 디스코드 핸들을 함께 보여 동명이인을 구분 (이름은 운영진만 고칠 수 있음) */}
+        {handle && (
+          <span className="text-xs text-muted">
+            @{handle}
+          </span>
+        )}
         {fromStaff && (
           <span className="rounded bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">운영진</span>
         )}
@@ -28,9 +35,13 @@ function CommentBody({
         </time>
         {canDelete && (
           <span className="ml-auto text-xs">
-            <ConfirmDeleteForm
+            <ActionButton
               action={deleteComment.bind(null, comment.id, comment.notice_id)}
-              message={hasReplies ? "댓글을 삭제할까요? 달린 답글도 함께 삭제돼요." : "댓글을 삭제할까요?"}
+              label="삭제"
+              pendingText="삭제 중…"
+              className="text-xs text-danger hover:underline"
+              confirmMessage={hasReplies ? "댓글을 삭제할까요? 달린 답글도 함께 삭제돼요." : "댓글을 삭제할까요?"}
+              errorClassName="max-w-44 text-right"
             />
           </span>
         )}

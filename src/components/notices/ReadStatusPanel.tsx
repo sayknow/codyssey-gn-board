@@ -49,6 +49,7 @@ export function ReadStatusPanel({ rows }: { rows: ReadStatusRow[] }) {
                   {waiting.map((r) => (
                     <li key={r.user_id} className="rounded-md bg-danger/8 px-2 py-1 text-sm">
                       {r.display_name}
+                      {r.discord_username && <span className="ml-1 text-xs text-muted">@{r.discord_username}</span>}
                     </li>
                   ))}
                 </ul>
@@ -63,8 +64,11 @@ export function ReadStatusPanel({ rows }: { rows: ReadStatusRow[] }) {
                 <ul className="mt-2 max-h-56 space-y-1 overflow-y-auto pr-1 text-sm">
                   {done.map((r) => (
                     <li key={r.user_id} className="flex justify-between gap-3">
-                      <span>{r.display_name}</span>
-                      <span className="text-muted tabular-nums">{formatDateTime(r.read_at!)}</span>
+                      <span className="min-w-0">
+                        {r.display_name}
+                        {r.discord_username && <span className="ml-1 text-xs text-muted">@{r.discord_username}</span>}
+                      </span>
+                      <span className="shrink-0 text-muted tabular-nums">{formatDateTime(r.read_at!)}</span>
                     </li>
                   ))}
                 </ul>

@@ -11,6 +11,17 @@ export type Profile = {
   staff_type: StaffType | null;
 };
 
+/** /admin/users 목록용 — list_users_for_staff() RPC가 운영진에게만 돌려줌 */
+export type AdminUser = {
+  id: string;
+  display_name: string;
+  role: UserRole;
+  staff_type: StaffType | null;
+  discord_id: string | null;
+  discord_username: string | null;
+  created_at: string;
+};
+
 export type Notice = {
   id: number;
   title: string;
@@ -42,12 +53,13 @@ export type Comment = {
   author_id: string;
   body: string;
   created_at: string;
-  author: { display_name: string; role: UserRole } | null;
+  author: { display_name: string; role: UserRole; discord_username: string | null } | null;
 };
 
 export type ReadStatusRow = {
   user_id: string;
   display_name: string;
+  discord_username: string | null;
   read_at: string | null;
 };
 

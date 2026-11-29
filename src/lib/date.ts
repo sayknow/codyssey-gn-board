@@ -84,8 +84,21 @@ export function toKstParts(iso: string) {
   return { date: kstDateKey(iso), time: formatTime(iso) };
 }
 
-/** 폼 입력값(KST) → ISO */
-export function fromKstParts(date: string, time: string) {
+const DATE_INPUT_RE = /^\d{4}-\d{2}-\d{2}$/;
+const TIME_INPUT_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** 형식뿐 아니라 달력에 실제로 있는 날짜·시각인지 확인 (예: 2026-02-30 은 거부) */
+export function isValidKstDateTime(date: string, time: string) {
+  if (!DATE_INPUT_RE.test(date) || !TIME_INPUT_RE.test(time)) return false;
+  const parsed = new Date(`${date}T${time}:00+09:00`);
+  if (Number.isNaN(parsed.getTime())) return false;
+  // Date는 존재하지 않는 날짜를 다음 달로 넘기므로, KST로 되돌렸을 때 입력값과 같아야 함
+  return kstDateKey(parsed) === date && formatTime(parsed.toISOString()) === time;
+}
+
+/** 폼 입력값(KST) → ISO. 존재하지 않는 날짜·시각이면 null */
+export function fromKstParts(date: string, time: string): string | null {
+  if (!isValidKstDateTime(date, time)) return null;
   return new Date(`${date}T${time}:00+09:00`).toISOString();
 }
 

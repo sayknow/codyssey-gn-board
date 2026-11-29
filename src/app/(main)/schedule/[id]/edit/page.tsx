@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
 import { toKstParts } from "@/lib/date";
 import { createClient } from "@/lib/supabase/server";
-import { ConfirmDeleteForm } from "@/components/ui/ConfirmDeleteForm";
+import { ActionButton } from "@/components/ui/ActionButton";
 import { EventForm, type EventFormDefaults } from "@/components/schedule/EventForm";
 import type { CalendarEvent } from "@/types/app";
 import { deleteEvent, updateEvent } from "../../actions";
@@ -53,11 +53,14 @@ export default async function EditEventPage({ params }: { params: Promise<{ id: 
     <div className="space-y-5">
       <div className="flex items-end justify-between gap-4">
         <h1 className="text-2xl font-bold tracking-tight">일정 수정</h1>
-        <ConfirmDeleteForm
+        <ActionButton
           action={deleteEvent.bind(null, id)}
-          message="이 일정을 삭제할까요?"
           label="일정 삭제"
-          className="text-sm font-medium"
+          pendingText="삭제 중…"
+          className="text-sm font-medium text-danger hover:underline"
+          confirmMessage="이 일정을 삭제할까요?"
+          formClassName="text-right"
+          errorClassName="max-w-56"
         />
       </div>
       <EventForm action={updateEvent.bind(null, id)} defaults={defaults} notices={noticeOptions} submitLabel="수정 저장" />

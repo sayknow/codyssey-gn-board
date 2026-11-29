@@ -13,7 +13,7 @@ export default async function MainLayout({ children }: { children: React.ReactNo
             <Link href="/notices" className="font-bold tracking-tight">
               코디세이 경남
             </Link>
-            <NavLinks />
+            <NavLinks isStaff={profile.role === "staff"} />
           </nav>
           <div className="flex items-center gap-3 text-sm">
             <span className="flex items-center gap-1.5">
