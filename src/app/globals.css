@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
+    system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+
+  --color-canvas: #eef1f3;
+  --color-surface: #ffffff;
+  --color-ink: #18212b;
+  --color-muted: #5d6875;
+  --color-line: #d5dbe1;
+  --color-primary: #24408e;
+  --color-primary-strong: #1a2f6b;
+  --color-pin: #e0a800;
+  --color-pin-soft: #fff7dc;
+  --color-danger: #b42318;
+
+  --color-cat-schedule: #2f7d5b;
+  --color-cat-assignment: #7a4fb5;
+  --color-cat-admin: #b4572e;
+  --color-cat-staff: #4b5563;
+}
+
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
