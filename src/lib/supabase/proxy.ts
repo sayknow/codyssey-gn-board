@@ -28,7 +28,7 @@ export async function updateSession(request: NextRequest) {
   // 세션 토큰 갱신. createServerClient와 이 호출 사이에 다른 코드를 넣지 말 것.
   // getClaims()는 만료된 세션이면 먼저 갱신한 뒤, 비대칭 서명 키를 쓰는 프로젝트에서는
   // 캐시된 JWKS로 로컬 검증한다. getUser()처럼 내비게이션마다 Auth 서버로 왕복하지 않는다.
-  // (여기서는 리다이렉트 판단용이라 sub 존재만 확인하고, 실제 권한 검증은 RSC에서 getUser()로 한다)
+  // (여기서는 리다이렉트 판단용이라 sub 존재만 확인하고, 실제 권한 검증은 RSC의 requireMember()와 RLS가 한다)
   let isAuthenticated = false;
   try {
     const { data } = await supabase.auth.getClaims();

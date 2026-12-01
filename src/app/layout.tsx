@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { NavigationProgress } from "@/components/ui/NavigationProgress";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -17,6 +18,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body className="min-h-dvh">
+        <NavigationProgress />
         {/* 모든 화면이 로그인 사용자별로 달라서(쿠키 사용) 전체를 동적 영역으로 둡니다 */}
         <Suspense fallback={null}>{children}</Suspense>
       </body>

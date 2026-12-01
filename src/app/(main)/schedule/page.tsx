@@ -3,6 +3,7 @@ import { requireMember } from "@/lib/auth";
 import { formatDateHeading, getTodayContext, kstDateKey } from "@/lib/date";
 import { createClient } from "@/lib/supabase/server";
 import { EventItem } from "@/components/schedule/EventItem";
+import { LinkPendingOverlay } from "@/components/ui/LinkPending";
 import type { CalendarEvent } from "@/types/app";
 
 type View = "upcoming" | "deadline" | "past";
@@ -17,8 +18,6 @@ const SELECT =
   "id, title, description, kind, location, audience, starts_at, ends_at, all_day, visibility, notice_id, notice:notices(id, title)";
 
 export default async function SchedulePage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
-  const profile = await requireMember();
-  const isStaff = profile.role === "staff";
   const raw = (await searchParams).view;
   const view: View = raw === "deadline" || raw === "past" ? raw : "upcoming";
 
@@ -43,7 +42,11 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
     if (view === "deadline") query = query.eq("kind", "deadline");
   }
 
-  const { data, error } = await query;
+  // 프로필 조회와 일정 조회를 동시에 출발(일정 쿼리는 프로필 값에 의존하지 않음)
+  const [profile, eventsRes] = await Promise.all([requireMember(), query]);
+  const isStaff = profile.role === "staff";
+
+  const { data, error } = eventsRes;
   const events = (data ?? []) as unknown as CalendarEvent[];
 
   // 날짜별로 묶기. 진행 중인 여러 날 일정은 '오늘' 묶음에 표시
@@ -76,11 +79,12 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
                 <Link
                   href={v.value === "upcoming" ? "/schedule" : `/schedule?view=${v.value}`}
                   aria-current={active ? "page" : undefined}
-                  className={`block rounded-full px-3.5 py-1.5 text-sm font-medium ${
+                  className={`relative block rounded-full px-3.5 py-1.5 text-sm font-medium transition-transform duration-100 active:scale-[0.97] ${
                     active ? "bg-ink text-white" : "bg-surface text-muted ring-1 ring-line hover:text-ink"
                   }`}
                 >
                   {v.label}
+                  <LinkPendingOverlay className="ring-2 ring-inset ring-primary/35" />
                 </Link>
               </li>
             );

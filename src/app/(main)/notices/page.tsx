@@ -26,8 +26,6 @@ export default async function NoticesPage({
 }: {
   searchParams: Promise<{ category?: string; q?: string; page?: string }>;
 }) {
-  const profile = await requireMember();
-  const isStaff = profile.role === "staff";
   const params = await searchParams;
   const category = isCategory(params.category) ? params.category : undefined;
   const keyword = sanitizeKeyword(params.q);
@@ -50,17 +48,24 @@ export default async function NoticesPage({
   if (category) query = query.eq("category", category);
   if (keyword) query = query.or(`title.ilike.%${keyword}%,body.ilike.%${keyword}%`);
 
-  // 운영진은 'n/전체' 표시를 위해 승인된 교육생 수를 함께 조회
-  const [noticeRes, studentCountRes] = await Promise.all([
-    query,
-    isStaff
-      ? supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "student")
-      : Promise.resolve({ count: 0 }),
-  ]);
+  // 프로필 조회와 공지 목록 조회를 동시에 출발시킨다(프로필 왕복이 목록 조회 뒤에 줄 서지 않게).
+  // 목록 쿼리는 프로필 값에 의존하지 않는다.
+  const [profile, noticeRes] = await Promise.all([requireMember(), query]);
+  const isStaff = profile.role === "staff";
   const { data, error, count } = noticeRes;
   const notices = (data ?? []) as unknown as NoticeWithStats[];
-  const studentCount = studentCountRes.count ?? 0;
   const total = count ?? 0;
+
+  // 운영진의 '확인 n/전체' 표시에는 승인된 교육생 수가 필요한데,
+  // 확인이 필요한 공개 공지가 있을 때만 조회한다.
+  let studentCount = 0;
+  if (isStaff && notices.some((n) => n.requires_ack && n.visibility === "public")) {
+    const { count: studentTotal } = await supabase
+      .from("profiles")
+      .select("id", { count: "exact", head: true })
+      .eq("role", "student");
+    studentCount = studentTotal ?? 0;
+  }
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   const ackOf = (n: NoticeWithStats): AckSummary | null => {

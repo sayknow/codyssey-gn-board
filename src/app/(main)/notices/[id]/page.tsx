@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireMember } from "@/lib/auth";
+import { getUserId, requireMember } from "@/lib/auth";
 import { daysUntil, ddayLabel, formatDateTime, formatShortDate } from "@/lib/date";
 import { createClient } from "@/lib/supabase/server";
 import { AckSection } from "@/components/notices/AckSection";
@@ -11,44 +11,55 @@ import { ReadStatusPanel } from "@/components/notices/ReadStatusPanel";
 import type { Comment, Notice, ReadStatusRow } from "@/types/app";
 
 export default async function NoticeDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const profile = await requireMember();
-  const isStaff = profile.role === "staff";
   const id = Number((await params).id);
   if (!Number.isInteger(id)) notFound();
 
+  // 남은 왕복을 줄이려고, 공지 상세에 필요한 조회를 모두 한 번에 출발시킨다.
+  // (예전에는 notice 조회가 끝나야 requires_ack을 알 수 있어 댓글·일정이 줄을 섰다)
+  // getUserId는 JWT를 로컬에서 검증하므로 네트워크 왕복이 없고, 내 확인 기록 조회의
+  // 조건으로만 쓴다. 프로필·공지·댓글·일정 조회는 서로를 기다리지 않는다.
+  const userId = await getUserId();
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("notices")
-    .select("id, title, body, category, visibility, is_pinned, requires_ack, created_at, updated_at, author:profiles(display_name)")
-    .eq("id", id)
-    .maybeSingle();
 
-  // RLS로 볼 수 없는 공지도 null → 404
-  if (!data) notFound();
-  const notice = data as unknown as Notice;
-
-  const [commentsRes, myReadRes, statusRes, eventsRes] = await Promise.all([
+  const [profile, noticeRes, commentsRes, eventsRes, myReadRes] = await Promise.all([
+    requireMember(),
+    supabase
+      .from("notices")
+      .select(
+        "id, title, body, category, visibility, is_pinned, requires_ack, created_at, updated_at, author:profiles(display_name)",
+      )
+      .eq("id", id)
+      .maybeSingle(),
     supabase
       .from("notice_comments")
       .select("id, notice_id, parent_id, author_id, body, created_at, author:profiles(display_name, role, discord_username)")
       .eq("notice_id", id)
       .order("created_at", { ascending: true }),
-    notice.requires_ack && !isStaff
-      ? supabase.from("notice_reads").select("read_at").eq("notice_id", id).eq("user_id", profile.id).maybeSingle()
-      : Promise.resolve({ data: null }),
-    notice.requires_ack && isStaff
-      ? supabase.rpc("notice_read_status", { p_notice_id: id })
-      : Promise.resolve({ data: null }),
     supabase
       .from("events")
       .select("id, title, kind, starts_at")
       .eq("notice_id", id)
       .order("starts_at", { ascending: true }),
+    userId
+      ? supabase.from("notice_reads").select("read_at").eq("notice_id", id).eq("user_id", userId).maybeSingle()
+      : Promise.resolve({ data: null }),
   ]);
+
+  const isStaff = profile.role === "staff";
+
+  // RLS로 볼 수 없는 공지도 null → 404
+  if (!noticeRes.data) notFound();
+  const notice = noticeRes.data as unknown as Notice;
+
+  // 운영진의 확인 현황 패널은 확인이 필요한 공개 공지에서만 쓴다 → 그때만 조회
+  let statusRows: ReadStatusRow[] = [];
+  if (notice.requires_ack && isStaff && notice.visibility === "public") {
+    const { data } = await supabase.rpc("notice_read_status", { p_notice_id: id });
+    statusRows = (data ?? []) as ReadStatusRow[];
+  }
 
   const comments = (commentsRes.data ?? []) as unknown as Comment[];
   const myReadAt = (myReadRes.data as { read_at: string } | null)?.read_at ?? null;
-  const statusRows = (statusRes.data ?? []) as ReadStatusRow[];
   const relatedEvents = (eventsRes.data ?? []) as { id: number; title: string; kind: string; starts_at: string }[];
 
   return (

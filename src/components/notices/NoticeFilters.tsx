@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LinkPendingOverlay } from "@/components/ui/LinkPending";
 import { CATEGORIES, CATEGORY_META } from "@/lib/constants";
 import type { NoticeCategory } from "@/types/app";
 
@@ -55,11 +56,12 @@ export function NoticeFilters({
                 <Link
                   href={hrefFor(tab.value, q)}
                   aria-current={active ? "page" : undefined}
-                  className={`block rounded-full px-3.5 py-1.5 text-sm font-medium ${
+                  className={`relative block rounded-full px-3.5 py-1.5 text-sm font-medium transition-transform duration-100 active:scale-[0.97] ${
                     active ? "bg-ink text-white" : "bg-surface text-muted ring-1 ring-line hover:text-ink"
                   }`}
                 >
                   {tab.label}
+                  <LinkPendingOverlay className="ring-2 ring-inset ring-primary/35" />
                 </Link>
               </li>
             );

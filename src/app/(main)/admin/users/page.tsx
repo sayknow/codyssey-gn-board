@@ -84,10 +84,10 @@ function UserSection({
 }
 
 export default async function AdminUsersPage() {
-  const me = await requireStaff();
-
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("list_users_for_staff");
+  // 내 프로필(권한 검사)과 회원 목록 RPC를 동시에 출발
+  const [me, usersRes] = await Promise.all([requireStaff(), supabase.rpc("list_users_for_staff")]);
+  const { data, error } = usersRes;
   const users = (data ?? []) as AdminUser[];
 
   const pending = users.filter((u) => u.role === "pending");

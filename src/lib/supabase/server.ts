@@ -1,7 +1,13 @@
+import { cache } from "react";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 
-export async function createClient() {
+/**
+ * 요청 하나 안에서는 Supabase 클라이언트를 한 번만 만들어 재사용한다.
+ * (페이지와 인증 헬퍼가 각자 만들면 쿠키 파싱이 중복된다. 클라이언트는 네트워크를
+ *  쓰지 않으므로 요청 단위 캐시가 안전하다)
+ */
+export const createClient = cache(async () => {
   const cookieStore = await cookies();
 
   return createServerClient(
@@ -24,4 +30,4 @@ export async function createClient() {
       },
     },
   );
-}
+});

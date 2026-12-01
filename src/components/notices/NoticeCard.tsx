@@ -3,6 +3,7 @@ import { togglePin } from "@/app/(main)/notices/actions";
 import { CATEGORY_META } from "@/lib/constants";
 import { formatDateTime } from "@/lib/date";
 import { ActionButton } from "@/components/ui/ActionButton";
+import { LinkPendingOverlay } from "@/components/ui/LinkPending";
 import type { AckSummary, Notice } from "@/types/app";
 import { CategoryChip } from "./CategoryChip";
 import { PinIcon } from "./PinIcon";
@@ -41,7 +42,10 @@ export function NoticeCard({ notice, isStaff, commentCount, ack }: Props) {
 
   return (
     <li className={`flex items-start rounded-lg border border-line border-l-4 ${edge} ${surface}`}>
-      <Link href={`/notices/${notice.id}`} className="min-w-0 flex-1 rounded-lg px-4 py-3.5">
+      <Link
+        href={`/notices/${notice.id}`}
+        className="relative min-w-0 flex-1 rounded-lg px-4 py-3.5 transition-colors active:bg-canvas"
+      >
         <div className="flex flex-wrap items-center gap-1.5">
           {notice.is_pinned && <PinIcon className="size-4 text-pin" />}
           <CategoryChip category={notice.category} />
@@ -59,6 +63,7 @@ export function NoticeCard({ notice, isStaff, commentCount, ack }: Props) {
           <time dateTime={notice.created_at}>{formatDateTime(notice.created_at)}</time>
           {commentCount > 0 && <span className="font-medium text-ink">댓글 {commentCount}</span>}
         </p>
+        <LinkPendingOverlay className="bg-ink/[0.05] ring-1 ring-inset ring-primary/15" />
       </Link>
       {isStaff && (
         <div className="p-2.5">

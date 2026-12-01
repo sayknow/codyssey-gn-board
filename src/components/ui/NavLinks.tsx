@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { LinkPendingLabel } from "@/components/ui/LinkPending";
 
 const LINKS = [
   { href: "/notices", label: "공지" },
@@ -22,9 +23,11 @@ export function NavLinks({ isStaff = false }: { isStaff?: boolean }) {
             key={link.href}
             href={link.href}
             aria-current={active ? "page" : undefined}
-            className={`whitespace-nowrap text-sm ${active ? "font-semibold text-ink" : "text-muted hover:text-ink"}`}
+            className={`inline-flex items-center whitespace-nowrap text-sm active:opacity-70 ${
+              active ? "font-semibold text-ink" : "text-muted hover:text-ink"
+            }`}
           >
-            {link.label}
+            <LinkPendingLabel>{link.label}</LinkPendingLabel>
           </Link>
         );
       })}
